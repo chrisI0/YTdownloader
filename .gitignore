@@ -1,0 +1,18 @@
+# Python
+backend/venv/
+backend/__pycache__/
+*.pyc
+
+# Downloads
+backend/downloads/
+
+# Node/React
+frontend/node_modules/
+frontend/dist/
+
+# Env vars
+.env
+
+# OS Files
+.DS_Store
+Thumbs.db
