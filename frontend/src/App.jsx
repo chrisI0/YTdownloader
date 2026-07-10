@@ -8,17 +8,17 @@ function App() {
   const [format, setFormat] = useState('audio');
   const [status, setStatus] = useState('idle'); // idle, checking, info_ready, downloading, zipping, done, error
   const [info, setInfo] = useState(null);
-  
+
   const [progress, setProgress] = useState('0%');
   const [currentItem, setCurrentItem] = useState(1);
   const [totalItems, setTotalItems] = useState(1);
-  
+
   const [errorMsg, setErrorMsg] = useState('');
   const [taskId, setTaskId] = useState('');
   const [fileUrl, setFileUrl] = useState('');
   const [failedItems, setFailedItems] = useState([]);
   const [completedItems, setCompletedItems] = useState([]);
-  
+
   const pollInterval = useRef(null);
 
   useEffect(() => {
@@ -27,7 +27,7 @@ function App() {
         try {
           const res = await axios.get(`http://localhost:8000/api/status/${taskId}`);
           const data = res.data;
-          
+
           if (data.status === 'done') {
             setStatus('done');
             setProgress('100%');
@@ -68,11 +68,11 @@ function App() {
       setStatus('error');
       return;
     }
-    
+
     setStatus('checking');
     setErrorMsg('');
     setInfo(null);
-    
+
     try {
       const res = await axios.post('http://localhost:8000/api/info', { url });
       setInfo(res.data);
@@ -92,7 +92,7 @@ function App() {
     setFileUrl('');
     setFailedItems([]);
     setCompletedItems([]);
-    
+
     try {
       const res = await axios.post('http://localhost:8000/api/download', { url, format, title: info?.title });
       setTaskId(res.data.task_id);
@@ -130,10 +130,10 @@ function App() {
         <div className="shape shape-2"></div>
         <div className="shape shape-3"></div>
       </div>
-      
+
       <div className="main-content">
         {/* LEFT/TOP NAVIGATION BAR */}
-        <motion.div 
+        <motion.div
           initial={{ x: -30, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
@@ -150,9 +150,9 @@ function App() {
           </div>
 
           <div className="input-group">
-            <input 
-              type="text" 
-              placeholder="Paste YouTube link..." 
+            <input
+              type="text"
+              placeholder="Paste YouTube link..."
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               disabled={status === 'downloading' || status === 'starting' || status === 'zipping'}
@@ -180,26 +180,32 @@ function App() {
 
           <div className="toggle-container">
             <div className="toggle-label">Output Format</div>
-            <div className="toggle-wrapper" onClick={() => {
-              if (status !== 'downloading' && status !== 'starting' && status !== 'zipping') {
-                setFormat(format === 'audio' ? 'video' : 'audio');
-              }
-            }}>
-              <div className={`toggle-option ${format === 'audio' ? 'active' : ''}`}>
+            <div className="toggle-wrapper">
+              <div className={`toggle-option ${format === 'audio' ? 'active' : ''}`} onClick={() => {
+                if (status !== 'downloading' && status !== 'starting' && status !== 'zipping') setFormat('audio');
+              }}>
                 <Music size={18} />
-                <span>Audio (.m4a)</span>
+                <span>.m4a</span>
               </div>
-              <div className={`toggle-option ${format === 'video' ? 'active' : ''}`}>
+              <div className={`toggle-option ${format === 'mp3' ? 'active' : ''}`} onClick={() => {
+                if (status !== 'downloading' && status !== 'starting' && status !== 'zipping') setFormat('mp3');
+              }}>
+                <Music size={18} />
+                <span>.mp3</span>
+              </div>
+              <div className={`toggle-option ${format === 'video' ? 'active' : ''}`} onClick={() => {
+                if (status !== 'downloading' && status !== 'starting' && status !== 'zipping') setFormat('video');
+              }}>
                 <Video size={18} />
-                <span>Video (.mp4)</span>
+                <span>.mp4</span>
               </div>
-              <motion.div 
+              <motion.div
                 className="toggle-slider"
                 layout
                 transition={{ type: "spring", stiffness: 500, damping: 30 }}
                 initial={false}
                 animate={{
-                  x: format === 'audio' ? 0 : '100%'
+                  x: format === 'audio' ? '0%' : format === 'mp3' ? '100%' : '200%'
                 }}
               />
             </div>
@@ -207,7 +213,7 @@ function App() {
 
           <div className="action-area">
             {(status === 'info_ready' || status === 'error' && info) && (
-              <motion.button 
+              <motion.button
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 whileHover={{ scale: 1.02 }}
@@ -221,7 +227,7 @@ function App() {
             )}
 
             {(status === 'starting' || status === 'downloading' || status === 'zipping') && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 className="progress-container"
@@ -240,7 +246,7 @@ function App() {
                   </div>
                 )}
                 <div className="progress-bar-bg">
-                  <motion.div 
+                  <motion.div
                     className="progress-bar-fill"
                     initial={{ width: '0%' }}
                     animate={{ width: status === 'zipping' ? '100%' : (progress.includes('%') ? progress : '0%') }}
@@ -250,7 +256,7 @@ function App() {
             )}
 
             {status === 'done' && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="success-container"
@@ -279,9 +285,9 @@ function App() {
             )}
           </div>
         </motion.div>
-        
+
         {/* RIGHT/PREVIEW AREA */}
-        <motion.div 
+        <motion.div
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
@@ -314,53 +320,54 @@ function App() {
                   const isCurrent = (status === 'downloading' || status === 'zipping') && currentItem === idx + 1;
                   const isFailed = failedItems.some(f => entry.id && f.includes(entry.id));
                   const isCompleted = completedItems.includes(entry.id) || (status === 'done' && !isFailed);
-                  
+
                   let cardClass = 'preview-card';
                   if (isCurrent) cardClass += ' active-downloading';
                   else if (isCompleted) cardClass += ' completed-item';
                   else if (isFailed) cardClass += ' failed-item';
 
                   return (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: idx * 0.05 }}
-                    key={idx} 
-                    className={cardClass}
-                  >
-                    <div className="item-number">{idx + 1}</div>
-                    <div className="thumbnail-wrapper">
-                      {entry.thumbnail ? (
-                        <img src={entry.thumbnail} alt={entry.title} loading="lazy" />
-                      ) : (
-                        <div className="no-thumbnail"><Music size={32}/></div>
-                      )}
-                      <span className="duration-badge">{formatDuration(entry.duration)}</span>
-                      
-                      {isCurrent && (
-                        <div className="downloading-overlay">
-                          <div className="pulse-dot"></div>
-                          Downloading
-                        </div>
-                      )}
-                      {isCompleted && !isCurrent && (
-                        <div className="downloading-overlay completed">
-                          <CheckCircle size={14} />
-                          Done
-                        </div>
-                      )}
-                      {isFailed && !isCurrent && (
-                        <div className="downloading-overlay failed">
-                          <AlertCircle size={14} />
-                          Failed
-                        </div>
-                      )}
-                    </div>
-                    <div className="card-details">
-                      <h4 title={entry.title}>{entry.title || `Video ${idx + 1}`}</h4>
-                    </div>
-                  </motion.div>
-                )})}
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: idx * 0.05 }}
+                      key={idx}
+                      className={cardClass}
+                    >
+                      <div className="item-number">{idx + 1}</div>
+                      <div className="thumbnail-wrapper">
+                        {entry.thumbnail ? (
+                          <img src={entry.thumbnail} alt={entry.title} loading="lazy" />
+                        ) : (
+                          <div className="no-thumbnail"><Music size={32} /></div>
+                        )}
+                        <span className="duration-badge">{formatDuration(entry.duration)}</span>
+
+                        {isCurrent && (
+                          <div className="downloading-overlay">
+                            <div className="pulse-dot"></div>
+                            Downloading
+                          </div>
+                        )}
+                        {isCompleted && !isCurrent && (
+                          <div className="downloading-overlay completed">
+                            <CheckCircle size={14} />
+                            Done
+                          </div>
+                        )}
+                        {isFailed && !isCurrent && (
+                          <div className="downloading-overlay failed">
+                            <AlertCircle size={14} />
+                            Failed
+                          </div>
+                        )}
+                      </div>
+                      <div className="card-details">
+                        <h4 title={entry.title}>{entry.title || `Video ${idx + 1}`}</h4>
+                      </div>
+                    </motion.div>
+                  )
+                })}
               </div>
             </div>
           )}
